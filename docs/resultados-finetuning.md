@@ -1,59 +1,40 @@
-# Resultados do Fine-Tuning com Dados Sintéticos
+## Análise de Estilo das Queries Sintéticas
 
-## Metodologia
+Para investigar por que o Qwen (SLM) supera o Claude (LLM) de forma tão consistente, comparamos as queries sintéticas de cada gerador em três dimensões: comprimento, sobreposição de vocabulário com as queries reais, e sobreposição de vocabulário com o catálogo de produtos (título + descrição).
 
-- **Modelos fine-tunados**: `all-MiniLM-L6-v2`, `all-MiniLM-L12-v2`, `all-mpnet-base-v2`, `all-distilroberta-v1`
-- **Condições de geração de query sintética**: Claude (LLM) few-shot, Claude one-shot, Qwen (SLM) few-shot, Qwen one-shot
-- **Modelos geradores de query sintética**: `claude-haiku-5-5` (LLM), `Qwen2.5-1.5B-Instruct` (SLM)
-- **Datasets**: WANDS (42.994 produtos, 480 queries reais) e Home Depot (54.667 produtos, 11.795 queries reais)
-- **Técnica**: `SentenceTransformerTrainer` com `MultipleNegativesRankingLoss`, triplas (âncora = query sintética, positivo = produto, negativo = produto aleatório), early stopping por `eval_loss`
-- **Métrica**: nDCG, calculado nos cortes K = 5, 10, 15, 25, 50 (tabela completa em `results/ndcg_finetuned_resumo.csv`)
-- **Teste de significância**: Wilcoxon signed-rank pareado por query, 32 comparações × 5 cortes de k = 160 testes (`results/wilcoxon_resultados.csv`)
+### Comprimento médio (nº de palavras)
 
-## Resultados — nDCG@10
+| Fonte | Real | Claude few | Claude one | Qwen few | Qwen one |
+|---|---|---|---|---|---|
+| WANDS | 3.38 | 4.78 | 5.75 | 2.57 | 3.90 |
+| Home Depot | 3.26 | 4.43 | 5.37 | 2.53 | 4.36 |
 
-### WANDS
+O Qwen produz queries consistentemente mais curtas e mais próximas do comprimento médio das queries reais, nos dois datasets.
 
-| Condição | MiniLM6 | MiniLM12 | MPNet | DistilRoBERTa |
+### Sobreposição de vocabulário com queries reais (%)
+
+| Fonte | Claude few | Claude one | Qwen few | Qwen one |
 |---|---|---|---|---|
-| Baseline (sem fine-tuning) | 0.7129 | 0.7552 | 0.7257 | 0.6296 |
-| BM25 (lexical) | — | — | — | 0.6800 |
-| Claude few-shot | 0.7111 | 0.7200 | 0.7036 | 0.7010 |
-| Claude one-shot | 0.7158 | 0.7266 | 0.6976 | 0.6937 |
-| Qwen few-shot | 0.7417 | 0.7589 | 0.7426 | 0.7426 |
-| **Qwen one-shot** | **0.7731** | **0.7745** | 0.7573 | 0.7324 |
+| WANDS | 14.31 | 12.05 | 11.09 | 9.10 |
+| Home Depot | 49.80 | 44.19 | 46.74 | 36.81 |
 
-No WANDS, o fine-tuning supera tanto o baseline de embedding quanto o BM25 nas melhores condições.
+Contrário ao esperado: o Claude tem sobreposição de vocabulário com as queries reais **maior** que o Qwen em todos os casos (possivelmente um efeito do maior comprimento das queries do Claude, que naturalmente aumenta a chance de sobreposição).
 
-### Home Depot
+### Sobreposição de vocabulário com o catálogo de produtos (%)
 
-| Condição | MiniLM6 | MiniLM12 | MPNet | DistilRoBERTa |
-|---|---|---|---|---|
-| Baseline (sem fine-tuning) | 0.2977 | 0.3184 | 0.2946 | 0.2751 |
-| BM25 (lexical) | — | — | — | 0.3373 |
-| Claude few-shot | 0.2963 | 0.3027 | 0.2831 | 0.2681 |
-| Claude one-shot | 0.2957 | 0.2979 | 0.2537 | 0.2546 |
-| **Qwen few-shot** | **0.3211** | **0.3248** | 0.3000 | 0.2902 |
-| Qwen one-shot | 0.3141 | 0.3132 | 0.2918 | 0.2837 |
+| Fonte | Real (referência) | Claude few | Claude one | Qwen few | Qwen one |
+|---|---|---|---|---|---|
+| WANDS | 94.60 | 96.77 | 89.07 | 95.53 | 89.08 |
+| Home Depot | 67.72 | 95.69 | 91.33 | 94.68 | 91.10 |
 
-No Home Depot, o fine-tuning melhora sobre o baseline de embedding sem fine-tuning (ex: MiniLM12: 0.3184 → 0.3248), mas **nenhum combo fine-tunado supera o BM25** (0.3373) nesse dataset — ao contrário do WANDS.
+Aqui, Claude e Qwen ficam praticamente equivalentes — o que varia de forma consistente é a condição de prompt (few-shot sempre tem sobreposição maior que one-shot, independentemente do gerador), não o tamanho do modelo.
 
-## Teste de Significância (Wilcoxon, p < 0.05)
+## Limitações e Trabalhos Futuros
 
-**LLM vs. SLM (Claude vs. Qwen)**: das 80 comparações pareadas (16 combinações × 5 cortes de k), **todas as 80 deram estatisticamente significativas**, com o Qwen apresentando a média maior em 100% dos casos — em ambos os datasets, nas duas condições de prompt, nos 4 modelos base. Exemplos:
+A superioridade estatística do Qwen sobre o Claude na geração de queries sintéticas (confirmada pelos 80/80 testes de Wilcoxon significativos) não encontrou uma explicação mecânica completa nas análises de estilo realizadas. Das três hipóteses testadas:
 
-| Dataset | Modelo | k | Comparação | p-valor |
-|---|---|---|---|---|
-| WANDS | MiniLM12 | 25 | Claude one vs. Qwen one | 2.5e-15 |
-| Home Depot | MPNet | 10 | Claude one vs. Qwen one | 8.5e-43 |
+1. **Comprimento das queries**: confirmada — o Qwen gera queries mais curtas e mais próximas do padrão real.
+2. **Sobreposição de vocabulário com queries reais**: não confirmada — o Claude apresenta sobreposição maior, não o Qwen.
+3. **Sobreposição de vocabulário com o catálogo de produtos**: não confirmada como diferenciador entre LLM e SLM — a variação observada está associada à condição de prompt (few vs. one-shot), não ao modelo gerador.
 
-**Few-shot vs. One-shot**: resultado misto, dependente do dataset e do modelo base — das 80 comparações, 42 deram significativas.
-
-- WANDS: para o Claude, nenhuma das 20 comparações foi significativa (a estratégia de prompt não afeta o LLM nesse dataset). Para o Qwen, one-shot tende a vencer (13/20 significativas).
-- Home Depot: para o Claude, few-shot vence de forma fortemente significativa nos modelos maiores (MPNet, DistilRoBERTa; p na casa de e-32 a e-60). Para o Qwen, few-shot também tende a vencer ligeiramente (16/20 significativas) — padrão oposto ao observado no WANDS.
-
-## Discussão preliminar
-
-1. O fine-tuning com dados sintéticos melhora sobre o baseline de embedding sem fine-tuning nos dois datasets, mas só supera o BM25 lexical no WANDS — no Home Depot, o BM25 continua à frente de todos os combos fine-tunados. Isso sugere que o ganho do fine-tuning depende das características do dataset (relevância categórica vs. contínua, ruído do catálogo).
-2. O SLM (Qwen) supera o LLM (Claude) na geração de queries sintéticas de forma consistente e estatisticamente robusta — contrário à expectativa inicial de que o LLM produziria dados de melhor qualidade. Hipótese: o SLM, sendo menos fluente/criativo, gera queries mais curtas e próximas do vocabulário literal do produto, parecidas com buscas reais de clientes.
-3. O efeito de few-shot vs. one-shot não é universal — depende do dataset e da capacidade do modelo de embedding, sugerindo que a quantidade de exemplos no prompt interage com características específicas de cada domínio/arquitetura, não substituindo a necessidade de validação empírica por caso.
+Chama atenção o fato de que a condição com **menor** sobreposição com o produto (`qwen_one`, ~89%) obteve o **melhor** desempenho de fine-tuning no WANDS, sugerindo que menor fidelidade literal ao texto do produto pode, paradoxalmente, favorecer um treino que generaliza melhor — possivelmente porque queries excessivamente literais criam pares âncora-positivo "fáceis demais", com menor sinal de aprendizado semântico genuíno. Essa hipótese não foi testada diretamente neste trabalho e fica como direção para investigação futura (por exemplo, medindo a dificuldade das triplas de treino via a própria loss de treinamento, ou comparando a entropia lexical das queries entre condições).
