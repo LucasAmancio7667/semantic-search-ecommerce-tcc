@@ -4,6 +4,7 @@
 
 - **Modelos fine-tunados**: `all-MiniLM-L6-v2`, `all-MiniLM-L12-v2`, `all-mpnet-base-v2`, `all-distilroberta-v1`
 - **Condições de geração de query sintética**: Claude (LLM) few-shot, Claude one-shot, Qwen (SLM) few-shot, Qwen one-shot
+- **Modelos geradores de query sintética**: `claude-haiku-5-5` (LLM), `Qwen2.5-1.5B-Instruct` (SLM)
 - **Datasets**: WANDS (42.994 produtos, 480 queries reais) e Home Depot (54.667 produtos, 11.795 queries reais)
 - **Técnica**: `SentenceTransformerTrainer` com `MultipleNegativesRankingLoss`, triplas (âncora = query sintética, positivo = produto, negativo = produto aleatório), early stopping por `eval_loss`
 - **Métrica**: nDCG, calculado nos cortes K = 5, 10, 15, 25, 50 (tabela completa em `results/ndcg_finetuned_resumo.csv`)
