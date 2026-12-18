@@ -16,21 +16,26 @@
 | Condição | MiniLM6 | MiniLM12 | MPNet | DistilRoBERTa |
 |---|---|---|---|---|
 | Baseline (sem fine-tuning) | 0.7129 | 0.7552 | 0.7257 | 0.6296 |
+| BM25 (lexical) | — | — | — | 0.6800 |
 | Claude few-shot | 0.7111 | 0.7200 | 0.7036 | 0.7010 |
 | Claude one-shot | 0.7158 | 0.7266 | 0.6976 | 0.6937 |
 | Qwen few-shot | 0.7417 | 0.7589 | 0.7426 | 0.7426 |
 | **Qwen one-shot** | **0.7731** | **0.7745** | 0.7573 | 0.7324 |
 
+No WANDS, o fine-tuning supera tanto o baseline de embedding quanto o BM25 nas melhores condições.
+
 ### Home Depot
 
 | Condição | MiniLM6 | MiniLM12 | MPNet | DistilRoBERTa |
 |---|---|---|---|---|
+| Baseline (sem fine-tuning) | 0.2977 | 0.3184 | 0.2946 | 0.2751 |
+| BM25 (lexical) | — | — | — | 0.3373 |
 | Claude few-shot | 0.2963 | 0.3027 | 0.2831 | 0.2681 |
 | Claude one-shot | 0.2957 | 0.2979 | 0.2537 | 0.2546 |
-| Qwen few-shot | **0.3211** | **0.3248** | 0.3000 | 0.2902 |
+| **Qwen few-shot** | **0.3211** | **0.3248** | 0.3000 | 0.2902 |
 | Qwen one-shot | 0.3141 | 0.3132 | 0.2918 | 0.2837 |
 
-*(Home Depot não tem baseline de embedding sem fine-tuning medido neste trabalho — só o baseline lexical BM25, documentado em `resultados-baseline.md`.)*
+No Home Depot, o fine-tuning melhora sobre o baseline de embedding sem fine-tuning (ex: MiniLM12: 0.3184 → 0.3248), mas **nenhum combo fine-tunado supera o BM25** (0.3373) nesse dataset — ao contrário do WANDS.
 
 ## Teste de Significância (Wilcoxon, p < 0.05)
 
@@ -48,6 +53,6 @@
 
 ## Discussão preliminar
 
-1. O fine-tuning com dados sintéticos supera o baseline sem fine-tuning nas melhores condições (ex: WANDS MiniLM12 Qwen one-shot: 0.7745 vs. 0.7552 do baseline).
+1. O fine-tuning com dados sintéticos melhora sobre o baseline de embedding sem fine-tuning nos dois datasets, mas só supera o BM25 lexical no WANDS — no Home Depot, o BM25 continua à frente de todos os combos fine-tunados. Isso sugere que o ganho do fine-tuning depende das características do dataset (relevância categórica vs. contínua, ruído do catálogo).
 2. O SLM (Qwen) supera o LLM (Claude) na geração de queries sintéticas de forma consistente e estatisticamente robusta — contrário à expectativa inicial de que o LLM produziria dados de melhor qualidade. Hipótese: o SLM, sendo menos fluente/criativo, gera queries mais curtas e próximas do vocabulário literal do produto, parecidas com buscas reais de clientes.
 3. O efeito de few-shot vs. one-shot não é universal — depende do dataset e da capacidade do modelo de embedding, sugerindo que a quantidade de exemplos no prompt interage com características específicas de cada domínio/arquitetura, não substituindo a necessidade de validação empírica por caso.
