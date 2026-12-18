@@ -219,3 +219,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+models/finetuned/
+results/ndcg_finetuned_por_query.csv
