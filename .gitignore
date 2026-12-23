@@ -222,3 +222,4 @@ __marimo__/
 
 models/finetuned/
 results/ndcg_finetuned_por_query.csv
+results/ndcg_baseline_por_query.csv
