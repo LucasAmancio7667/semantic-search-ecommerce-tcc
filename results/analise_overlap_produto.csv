@@ -1,0 +1,11 @@
+fonte,condicao,sobreposicao_com_produto_pct
+wands,real (referência),94.60431654676259
+wands,claude_few,96.7727168688487
+wands,claude_one,89.0746722401672
+wands,qwen_few,95.53445850914206
+wands,qwen_one,89.07990647778847
+home_depot,real (referência),67.72204434957904
+home_depot,claude_few,95.6941143576122
+home_depot,claude_one,91.33405249910105
+home_depot,qwen_few,94.67927076299797
+home_depot,qwen_one,91.10476020362597
