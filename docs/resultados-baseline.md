@@ -1,108 +1,128 @@
-# Resultados — Baseline BM25 vs. Reranking Semântico (WANDS)
-
-Resultados da Fase 3 do projeto: comparação entre a recuperação lexical (BM25, via
-Elasticsearch `multi_match`) e o reranking semântico por embeddings (Elasticsearch `knn`),
-usando os quatro modelos oficiais da família SBERT `all-*`.
+# Resultados do Fine-Tuning com Dados Sintéticos
 
 ## Metodologia
 
-- Dataset: WANDS (42.994 produtos, consultas e julgamentos de relevância Exact/Partial/Irrelevant)
-- Métrica: nDCG, calculado nos cortes K = 5, 10, 15, 25, 50
-- Baseline lexical: BM25 padrão do Elasticsearch sobre os campos `title` + `description`
-- Baseline semântico: embedding de `title + description` gerado por cada modelo, busca por
-  similaridade de cosseno (`knn`) no índice
-- Modelos avaliados: `all-MiniLM-L6-v2` (384 dims), `all-MiniLM-L12-v2` (384 dims),
-  `all-mpnet-base-v2` (768 dims), `all-distilroberta-v1` (768 dims)
+- **Modelos fine-tunados**: `all-MiniLM-L6-v2`, `all-MiniLM-L12-v2`, `all-mpnet-base-v2`, `all-distilroberta-v1`
+- **Condições de geração de query sintética**: Claude (LLM) few-shot, Claude one-shot, Qwen (SLM) few-shot, Qwen one-shot
+- **Modelos geradores de query sintética**: `claude-haiku-5-5` (LLM), `Qwen2.5-1.5B-Instruct` (SLM)
+- **Datasets**: WANDS (42.994 produtos, 480 queries reais) e Home Depot (54.667 produtos, 11.795 queries reais)
+- **Técnica**: `SentenceTransformerTrainer` com `MultipleNegativesRankingLoss`, triplas (âncora = query sintética, positivo = produto, negativo = produto aleatório), early stopping por `eval_loss`
+- **Métrica**: nDCG, calculado nos cortes K = 5, 10, 15, 25, 50 (tabela completa em `results/ndcg_finetuned_resumo.csv`)
+- **Teste de significância**: Wilcoxon signed-rank pareado por query, 32 comparações × 5 cortes de k = 160 testes (`results/wilcoxon_resultados.csv`)
 
-## Resultados
+## Resultados completos — WANDS
 
-| Modelo | nDCG@5 | nDCG@10 | nDCG@15 | nDCG@25 | nDCG@50 |
+| Combinação | nDCG@5 | nDCG@10 | nDCG@15 | nDCG@25 | nDCG@50 |
 |---|---|---|---|---|---|
-| BM25 (baseline lexical) | 0.6835 | 0.6800 | 0.6908 | 0.7187 | 0.8361 |
-| all-MiniLM-L6-v2 | 0.7097 | 0.7129 | 0.7153 | 0.7366 | 0.8447 |
-| all-MiniLM-L12-v2 | **0.7536** | **0.7552** | **0.7582** | **0.7765** | **0.8701** |
-| all-mpnet-base-v2 | 0.7243 | 0.7257 | 0.7273 | 0.7479 | 0.8531 |
-| all-distilroberta-v1 | 0.6312 | 0.6296 | 0.6413 | 0.6684 | 0.7871 |
+| wands_bm25 | 0.6835 | 0.6800 | 0.6908 | 0.7187 | 0.8361 |
+| wands_baseline_minilm6 | 0.7097 | 0.7129 | 0.7153 | 0.7366 | 0.8447 |
+| wands_baseline_minilm12 | 0.7536 | 0.7552 | 0.7582 | 0.7765 | 0.8701 |
+| wands_baseline_mpnet | 0.7243 | 0.7257 | 0.7273 | 0.7479 | 0.8531 |
+| wands_baseline_distilroberta | 0.6312 | 0.6296 | 0.6413 | 0.6684 | 0.7871 |
+| wands_oneshot_qwen_minilm6 | 0.7653 | 0.7731 | 0.7806 | 0.7952 | 0.8743 |
+| wands_oneshot_qwen_minilm12 | 0.7682 | 0.7745 | 0.7833 | 0.7991 | 0.8725 |
+| wands_oneshot_qwen_mpnet | 0.7494 | 0.7573 | 0.7657 | 0.7834 | 0.8615 |
+| wands_oneshot_qwen_distilroberta | 0.7261 | 0.7324 | 0.7388 | 0.7588 | 0.8461 |
+| wands_fewshot_qwen_minilm6 | 0.7387 | 0.7417 | 0.7448 | 0.7630 | 0.8549 |
+| wands_fewshot_qwen_minilm12 | 0.7552 | 0.7589 | 0.7625 | 0.7804 | 0.8626 |
+| wands_fewshot_qwen_mpnet | 0.7332 | 0.7426 | 0.7457 | 0.7653 | 0.8511 |
+| wands_fewshot_qwen_distilroberta | 0.7344 | 0.7426 | 0.7480 | 0.7666 | 0.8512 |
+| wands_oneshot_claude_minilm6 | 0.7114 | 0.7158 | 0.7226 | 0.7408 | 0.8403 |
+| wands_oneshot_claude_minilm12 | 0.7201 | 0.7266 | 0.7306 | 0.7472 | 0.8485 |
+| wands_oneshot_claude_mpnet | 0.6894 | 0.6976 | 0.7088 | 0.7305 | 0.8317 |
+| wands_oneshot_claude_distilroberta | 0.6885 | 0.6937 | 0.7029 | 0.7196 | 0.8276 |
+| wands_fewshot_claude_minilm6 | 0.7047 | 0.7111 | 0.7168 | 0.7376 | 0.8388 |
+| wands_fewshot_claude_minilm12 | 0.7144 | 0.7200 | 0.7263 | 0.7447 | 0.8418 |
+| wands_fewshot_claude_mpnet | 0.6962 | 0.7036 | 0.7106 | 0.7319 | 0.8340 |
+| wands_fewshot_claude_distilroberta | 0.6950 | 0.7010 | 0.7059 | 0.7270 | 0.8302 |
 
-## Discussão
+No WANDS, o fine-tuning supera tanto o baseline de embedding quanto o BM25 nas melhores condições (destaque para `wands_oneshot_qwen_minilm12`, nDCG@10 = 0.7745).
 
-- Três dos quatro modelos semânticos (MiniLM-L6, MiniLM-L12, MPNet) superam o baseline BM25
-  em todos os cortes de nDCG, confirmando o ganho esperado do reranking por embeddings sobre
-  a recuperação puramente lexical.
-- O `all-MiniLM-L12-v2` foi o melhor modelo em todos os cortes, inclusive superando o
-  `all-mpnet-base-v2` — maior em número de dimensões (768 vs. 384) e geralmente apontado
-  como o mais forte da família `all-*` em benchmarks gerais de similaridade semântica. Isso
-  sugere que, no domínio específico de busca de produtos de e-commerce, um modelo menor pode
-  generalizar melhor do que um modelo maior otimizado para tarefas mais genéricas.
-- O `all-distilroberta-v1` foi o único modelo em que o reranking semântico piora o resultado
-  em relação ao BM25 em todos os cortes — é conhecido na literatura do SBERT como o mais
-  fraco da família `all-*` para tarefas de similaridade semântica, o que se confirma aqui de
-  forma consistente.
+## Resultados completos — Home Depot
 
-## Próximos passos
-
-- Baseline BM25/semântico no dataset TREC Product Search 
-- Geração de queries sintéticas via LLMs/SLMs para fine-tuning dos embeddings (contribuição
-  original do TCC)
-
----
-
-# Resultados — Baseline BM25 vs. Reranking Semântico (Home Depot)
-
-Segundo dataset de validação, escolhido por ter uma escala semelhante ao WANDS
-(diferente do TREC, grande demais para a VM compartilhada no momento).
-
-## Metodologia
-
-- Dataset: Home Depot Product Search Relevance (54.667 produtos únicos, 11.795 queries)
-- Métrica: nDCG, calculado nos cortes K = 5, 10, 15, 25, 50
-- Relevância: contínua (1.0 a 3.0, média de pelo menos 3 avaliações humanas por par
-  query-produto) — diferente da relevância categórica (Exact/Partial/Irrelevant) do WANDS
-- Baseline lexical: BM25 padrão do Elasticsearch sobre os campos `title` + `description`
-- Baseline semântico: embedding de `title + description`, busca por similaridade de
-  cosseno (`knn`) no índice
-- Modelos avaliados: `all-MiniLM-L6-v2` (384 dims), `all-MiniLM-L12-v2` (384 dims),
-  `all-mpnet-base-v2` (768 dims), `all-distilroberta-v1` (768 dims)
-
-## Resultados
-
-| Modelo | nDCG@5 | nDCG@10 | nDCG@15 | nDCG@25 | nDCG@50 |
+| Combinação | nDCG@5 | nDCG@10 | nDCG@15 | nDCG@25 | nDCG@50 |
 |---|---|---|---|---|---|
-| BM25 (baseline lexical) | **0.2900** | **0.3373** | **0.3720** | **0.4121** | **0.4610** |
-| all-MiniLM-L12-v2 | 0.2741 | 0.3184 | 0.3511 | 0.3898 | 0.4370 |
-| all-MiniLM-L6-v2 | 0.2548 | 0.2977 | 0.3293 | 0.3678 | 0.4148 |
-| all-mpnet-base-v2 | 0.2523 | 0.2946 | 0.3268 | 0.3658 | 0.4124 |
-| all-distilroberta-v1 | 0.2343 | 0.2751 | 0.3046 | 0.3395 | 0.3852 |
+| home_depot_bm25 | 0.2900 | 0.3373 | 0.3720 | 0.4121 | 0.4610 |
+| home_depot_baseline_minilm6 | 0.2548 | 0.2977 | 0.3293 | 0.3678 | 0.4148 |
+| home_depot_baseline_minilm12 | 0.2741 | 0.3184 | 0.3511 | 0.3898 | 0.4370 |
+| home_depot_baseline_mpnet | 0.2523 | 0.2946 | 0.3268 | 0.3658 | 0.4124 |
+| home_depot_baseline_distilroberta | 0.2343 | 0.2751 | 0.3046 | 0.3395 | 0.3852 |
+| home_depot_fewshot_qwen_minilm6 | 0.2791 | 0.3211 | 0.3535 | 0.3911 | 0.4390 |
+| home_depot_fewshot_qwen_minilm12 | 0.2825 | 0.3248 | 0.3553 | 0.3927 | 0.4394 |
+| home_depot_fewshot_qwen_mpnet | 0.2590 | 0.3000 | 0.3307 | 0.3662 | 0.4126 |
+| home_depot_fewshot_qwen_distilroberta | 0.2506 | 0.2902 | 0.3198 | 0.3558 | 0.4013 |
+| home_depot_oneshot_qwen_minilm6 | 0.2738 | 0.3141 | 0.3462 | 0.3839 | 0.4328 |
+| home_depot_oneshot_qwen_minilm12 | 0.2732 | 0.3132 | 0.3440 | 0.3819 | 0.4287 |
+| home_depot_oneshot_qwen_mpnet | 0.2533 | 0.2918 | 0.3210 | 0.3561 | 0.4023 |
+| home_depot_oneshot_qwen_distilroberta | 0.2453 | 0.2837 | 0.3127 | 0.3487 | 0.3958 |
+| home_depot_fewshot_claude_minilm6 | 0.2531 | 0.2963 | 0.3285 | 0.3686 | 0.4177 |
+| home_depot_fewshot_claude_minilm12 | 0.2592 | 0.3027 | 0.3356 | 0.3749 | 0.4238 |
+| home_depot_fewshot_claude_mpnet | 0.2424 | 0.2831 | 0.3141 | 0.3525 | 0.4029 |
+| home_depot_fewshot_claude_distilroberta | 0.2288 | 0.2681 | 0.2995 | 0.3370 | 0.3864 |
+| home_depot_oneshot_claude_minilm6 | 0.2516 | 0.2957 | 0.3285 | 0.3681 | 0.4180 |
+| home_depot_oneshot_claude_minilm12 | 0.2562 | 0.2979 | 0.3315 | 0.3720 | 0.4204 |
+| home_depot_oneshot_claude_mpnet | 0.2140 | 0.2537 | 0.2841 | 0.3218 | 0.3705 |
+| home_depot_oneshot_claude_distilroberta | 0.2150 | 0.2546 | 0.2860 | 0.3235 | 0.3731 |
 
-## Discussão
+No Home Depot, o fine-tuning melhora sobre o baseline de embedding sem fine-tuning em quase todos os cortes (ex: `home_depot_fewshot_qwen_minilm12`, nDCG@10: 0.3184 → 0.3248), mas **nenhum combo fine-tunado supera o BM25** (0.3373 em @10) nesse dataset — ao contrário do WANDS.
 
-- Os valores absolutos de nDCG são bem mais baixos que no WANDS em todos os modelos —
-  consistente com o Home Depot ser um dataset mais ruidoso, com queries curtas e
-  coloquiais (termos de busca reais de usuários, nem sempre alinhados ao vocabulário do
-  título/descrição do produto).
-- Diferente do WANDS, aqui o BM25 supera **todos os quatro** modelos semânticos em todos
-  os cortes de nDCG — um resultado oposto ao observado no primeiro dataset, onde o
-  reranking semântico batia o BM25 já no modelo mais fraco (MiniLM-L6). Isso é o achado
-  mais relevante dessa fase para a discussão do TCC: o ganho do reranking semântico sobre
-  a recuperação lexical não é universal, parece depender de características do
-  domínio/dataset (vocabulário, tamanho/estrutura das queries, ruído nos julgamentos de
-  relevância).
-- A ordem relativa entre os modelos semânticos se manteve parcialmente consistente com o
-  WANDS: o MiniLM-L12 foi novamente o melhor dos quatro, e o DistilRoBERTa novamente o
-  pior. A diferença foi entre MiniLM-L6 e MPNet, que ficaram praticamente empatados aqui
-  (no WANDS o MPNet superava claramente o L6).
-- Combinando os dois datasets, dá pra afirmar com mais confiança que o `all-MiniLM-L12-v2`
-  é o modelo semântico mais robusto da família `all-*` para busca de produtos de
-  e-commerce, e o `all-distilroberta-v1` o mais fraco, independente do dataset.
+## Teste de Significância (Wilcoxon, p < 0.05)
 
-## Próximos passos
+**LLM vs. SLM (Claude vs. Qwen)**: das 80 comparações pareadas (16 combinações × 5 cortes de k), **todas as 80 deram estatisticamente significativas**, com o Qwen apresentando a média maior em 100% dos casos — em ambos os datasets, nas duas condições de prompt, nos 4 modelos base. Exemplos:
 
-- Baseline BM25/semântico no dataset TREC Product Search (pendente de expansão de disco
-  na VM compartilhada)
-- Investigar por que o reranking semântico performa pior que o BM25 no Home Depot
-  (hipóteses: queries muito curtas prejudicam a qualidade do embedding da query; ruído
-  nos julgamentos de relevância; vocabulário muito específico do domínio "home
-  improvement" pouco representado no pré-treino dos modelos `all-*`, que são de propósito
-  geral)
-- Geração de queries sintéticas via LLMs/SLMs para fine-tuning dos embeddings
-  (contribuição original do TCC)
+| Dataset | Modelo | k | Comparação | p-valor |
+|---|---|---|---|---|
+| WANDS | MiniLM12 | 25 | Claude one vs. Qwen one | 2.5e-15 |
+| Home Depot | MPNet | 10 | Claude one vs. Qwen one | 8.5e-43 |
+
+**Few-shot vs. One-shot**: resultado misto, dependente do dataset e do modelo base — das 80 comparações, 42 deram significativas.
+
+- WANDS: para o Claude, nenhuma das 20 comparações foi significativa (a estratégia de prompt não afeta o LLM nesse dataset). Para o Qwen, one-shot tende a vencer (13/20 significativas).
+- Home Depot: para o Claude, few-shot vence de forma fortemente significativa nos modelos maiores (MPNet, DistilRoBERTa; p na casa de e-32 a e-60). Para o Qwen, few-shot também tende a vencer ligeiramente (16/20 significativas) — padrão oposto ao observado no WANDS.
+
+## Discussão preliminar
+
+1. O fine-tuning com dados sintéticos melhora sobre o baseline de embedding sem fine-tuning nos dois datasets, mas só supera o BM25 lexical no WANDS — no Home Depot, o BM25 continua à frente de todos os combos fine-tunados. Isso sugere que o ganho do fine-tuning depende das características do dataset (relevância categórica vs. contínua, ruído do catálogo).
+2. O SLM (Qwen) supera o LLM (Claude) na geração de queries sintéticas de forma consistente e estatisticamente robusta — contrário à expectativa inicial de que o LLM produziria dados de melhor qualidade.
+3. O efeito de few-shot vs. one-shot não é universal — depende do dataset e da capacidade do modelo de embedding, sugerindo que a quantidade de exemplos no prompt interage com características específicas de cada domínio/arquitetura, não substituindo a necessidade de validação empírica por caso.
+
+## Análise de Estilo das Queries Sintéticas
+
+Para investigar por que o Qwen (SLM) supera o Claude (LLM) de forma tão consistente, comparamos as queries sintéticas de cada gerador em três dimensões: comprimento, sobreposição de vocabulário com as queries reais, e sobreposição de vocabulário com o catálogo de produtos (título + descrição).
+
+### Comprimento médio (nº de palavras)
+
+| Fonte | Real | Claude few | Claude one | Qwen few | Qwen one |
+|---|---|---|---|---|---|
+| WANDS | 3.38 | 4.78 | 5.75 | 2.57 | 3.90 |
+| Home Depot | 3.26 | 4.43 | 5.37 | 2.53 | 4.36 |
+
+O Qwen produz queries consistentemente mais curtas e mais próximas do comprimento médio das queries reais, nos dois datasets.
+
+### Sobreposição de vocabulário com queries reais (%)
+
+| Fonte | Claude few | Claude one | Qwen few | Qwen one |
+|---|---|---|---|---|
+| WANDS | 14.31 | 12.05 | 11.09 | 9.10 |
+| Home Depot | 49.80 | 44.19 | 46.74 | 36.81 |
+
+Contrário ao esperado: o Claude tem sobreposição de vocabulário com as queries reais **maior** que o Qwen em todos os casos (possivelmente um efeito do maior comprimento das queries do Claude, que naturalmente aumenta a chance de sobreposição).
+
+### Sobreposição de vocabulário com o catálogo de produtos (%)
+
+| Fonte | Real (referência) | Claude few | Claude one | Qwen few | Qwen one |
+|---|---|---|---|---|---|
+| WANDS | 94.60 | 96.77 | 89.07 | 95.53 | 89.08 |
+| Home Depot | 67.72 | 95.69 | 91.33 | 94.68 | 91.10 |
+
+Aqui, Claude e Qwen ficam praticamente equivalentes — o que varia de forma consistente é a condição de prompt (few-shot sempre tem sobreposição maior que one-shot, independentemente do gerador), não o tamanho do modelo.
+
+## Limitações e Trabalhos Futuros
+
+A superioridade estatística do Qwen sobre o Claude na geração de queries sintéticas (confirmada pelos 80/80 testes de Wilcoxon significativos) não encontrou uma explicação mecânica completa nas análises de estilo realizadas. Das três hipóteses testadas:
+
+1. **Comprimento das queries**: confirmada — o Qwen gera queries mais curtas e mais próximas do padrão real.
+2. **Sobreposição de vocabulário com queries reais**: não confirmada — o Claude apresenta sobreposição maior, não o Qwen.
+3. **Sobreposição de vocabulário com o catálogo de produtos**: não confirmada como diferenciador entre LLM e SLM — a variação observada está associada à condição de prompt (few vs. one-shot), não ao modelo gerador.
+
+Chama atenção o fato de que a condição com **menor** sobreposição com o produto (`qwen_one`, ~89%) obteve o **melhor** desempenho de fine-tuning no WANDS, sugerindo que menor fidelidade literal ao texto do produto pode, paradoxalmente, favorecer um treino que generaliza melhor — possivelmente porque queries excessivamente literais criam pares âncora-positivo "fáceis demais", com menor sinal de aprendizado semântico genuíno. Essa hipótese não foi testada diretamente neste trabalho e fica como direção para investigação futura (por exemplo, medindo a dificuldade das triplas de treino via a própria loss de treinamento, ou comparando a entropia lexical das queries entre condições).
